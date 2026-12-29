@@ -50,6 +50,17 @@ jobs:
           poetry install
           DOCKERFILE=$(DEBUG= LTO= poetry run gen_dockerfile)
           echo "$DOCKERFILE" > Dockerfile
+          # crates.io yanked serde 1.0.229; wallet-engine pins it exactly.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("Telegram/build/docker/centos_env/Dockerfile")
+          text = path.read_text()
+          anchor = "git apply ../patches/wallet-engine.patch\n"
+          fix = "sed -i 's/\"=1.0.229\"/\"=1.0.228\"/' Cargo.toml\n"
+          if text.count(anchor) != 1:
+              raise SystemExit("wallet-engine patch anchor not found")
+          path.write_text(text.replace(anchor, anchor + fix))
+          PY
           rm -rf __pycache__
 
       - name: Free up some disk space.
